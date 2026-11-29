@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MACLUNA">
+  <meta name="format-detection" content="telephone=no">
+  <title>MACLUNA</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23A9DFFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- The arena: everything visual is rendered here -->
+  <canvas id="arena" aria-label="MACLUNA play area"></canvas>
+
+  <!-- Minimal HUD. Only the pause button receives input. -->
+  <div class="hud" aria-hidden="false">
+    <header class="hud-top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="wordmark">MACLUNA</span>
+      </div>
+      <div class="hud-right">
+        <div class="level" aria-label="Level 1">
+          <span class="level-label">Level</span>
+          <span class="level-num">01</span>
+        </div>
+        <button class="pause-btn" id="pauseBtn" type="button" aria-label="Pause">
+          <span></span><span></span>
+        </button>
+      </div>
+    </header>
+
+    <footer class="hud-bottom">
+      <!-- Placeholder: not wired to gameplay yet (Step 1) -->
+      <div class="energy" role="meter" aria-label="Energy (inactive placeholder)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span class="energy-label">Energy</span>
+        <span class="energy-track"><span class="energy-fill"></span></span>
+      </div>
+    </footer>
+  </div>
+
+  <div class="pause-screen" id="pauseScreen" aria-hidden="true">
+    <div class="pause-inner">
+      <p class="pause-title">Paused</p>
+      <p class="pause-hint">Tap anywhere to resume</p>
+    </div>
+  </div>
+
+  <div class="debug" id="debug" hidden></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
