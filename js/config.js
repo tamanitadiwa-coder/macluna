@@ -22,7 +22,7 @@ export const STREAM = {
   maxPoints: 150,     // stored path points (ring capacity)
   spacing: 5,         // px between stored points
   life: 2.3,          // seconds a body point lives before draining away
-  lengthFactor: 0.86, // max length as a fraction of the short screen side
+  lengthFactor: 0.7,  // max length as a fraction of the arena's short side
 
   follow: 9,          // how strongly the head is pulled toward the finger
   response: 11,       // how quickly velocity adapts (lower = more liquid lag)
@@ -40,7 +40,20 @@ export const STREAM = {
   relax: 2.4,         // body smoothing (liquid settling)
   drift: 7,           // px/s of secondary flow on older body points
 
-  width: 7.6,         // half-width of the stream at the head
-  wave: 5.5,          // undulation amplitude toward the tail
-  glowSize: 13,       // outer glow stamp size relative to width
+  width: 5.4,         // half-width of the stream at the head
+  wave: 4.5,          // undulation amplitude toward the tail
+  glowSize: 7,        // glow stamp size relative to width
+};
+
+export const GAME = {
+  collectMargin: 7,   // px beyond touching that still counts as a pass
+  headZone: 7,        // stream points (≈5px apart) that can collect
+  repelReach: 16,     // px around wrong colours where the stream nudges them
+  collectTime: 0.3,   // s for a collected mote to be absorbed
+  convertTime: 0.42,  // s for a converted mote to turn cyan
+  pulseTime: 0.55,    // s for the pulse front to reach full radius
+  appearTime: 0.7,    // s for a mote to fade in at level start
+  chargesMax: 2,      // pulses that can be stored
+  stuckDelay: 1.4,    // s before cyan re-forms when no path forward exists
+  completeDelay: 0.9, // s between clearing the arena and the summary
 };

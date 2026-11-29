@@ -21,6 +21,8 @@
 import { STREAM as P, COL } from './config.js';
 
 const SUB = 3;      // spline subdivisions per stored segment
+const BODY = '#75CFFF';
+const CORE = '#E6F6FF';
 const TAU = Math.PI * 2;
 
 function wrapAngle(a) {
@@ -57,26 +59,26 @@ export class Stream {
     this.touching = false;
     this.tx = 0; this.ty = 0;
 
-    this.w = 1; this.h = 1; this.S = 1;
+    // Arena bounds the stream lives inside.
+    this.x0 = 0; this.y0 = 0; this.x1 = 1; this.y1 = 1;
+    this.S = 1;
     this.maxLen = 300;
-    this.topInset = 70;
     this.seed = Math.random() * 100;
   }
 
-  setBounds(w, h, S, topInset, bottomInset) {
-    this.w = w;
-    this.h = h;
+  setBounds(x0, y0, x1, y1, S) {
+    this.x0 = x0; this.y0 = y0; this.x1 = x1; this.y1 = y1;
     this.S = S;
-    this.topInset = topInset;
-    this.bottomInset = bottomInset;
-    this.maxLen = Math.max(180, Math.min(560, Math.min(w, h) * P.lengthFactor));
+    const short = Math.min(x1 - x0, y1 - y0);
+    this.maxLen = Math.max(160, Math.min(460, short * P.lengthFactor));
   }
 
+  // Start near the bottom centre, drifting gently upward.
   reset(t) {
-    this.hx = this.w * 0.32;
-    this.hy = this.h * 0.62;
-    const a = -0.55;
-    const sp = P.cruise * this.S * 1.6;
+    this.hx = (this.x0 + this.x1) / 2;
+    this.hy = this.y0 + (this.y1 - this.y0) * 0.96;
+    const a = -Math.PI / 2 - 0.25;
+    const sp = P.cruise * this.S * 1.2;
     this.vx = Math.cos(a) * sp;
     this.vy = Math.sin(a) * sp;
     this.dirX = Math.cos(a);
@@ -87,10 +89,14 @@ export class Stream {
     this.n = 1;
   }
 
-  rescale(sx, sy) {
-    this.hx *= sx; this.hy *= sy;
-    this.tx *= sx; this.ty *= sy;
-    for (let i = 0; i < this.n; i++) { this.px[i] *= sx; this.py[i] *= sy; }
+  // Map positions after a resize: x' = ax*x + bx, y' = ay*y + by.
+  remap(ax, bx, ay, by) {
+    this.hx = this.hx * ax + bx; this.hy = this.hy * ay + by;
+    this.tx = this.tx * ax + bx; this.ty = this.ty * ay + by;
+    for (let i = 0; i < this.n; i++) {
+      this.px[i] = this.px[i] * ax + bx;
+      this.py[i] = this.py[i] * ay + by;
+    }
   }
 
   press(x, y) { this.touching = true; this.tx = x; this.ty = y; }
@@ -105,12 +111,13 @@ export class Stream {
   }
 
   update(dt, t) {
-    const S = this.S, w = this.w, h = this.h;
+    const S = this.S;
+    const x0 = this.x0, y0 = this.y0, x1 = this.x1, y1 = this.y1;
     let vx = this.vx, vy = this.vy;
 
     if (this.touching) {
-      const tx = this.tx < 0 ? 0 : this.tx > w ? w : this.tx;
-      const ty = this.ty < 0 ? 0 : this.ty > h ? h : this.ty;
+      const tx = this.tx < x0 ? x0 : this.tx > x1 ? x1 : this.tx;
+      const ty = this.ty < y0 ? y0 : this.ty > y1 ? y1 : this.ty;
       let dvx = (tx - this.hx) * P.follow;
       let dvy = (ty - this.hy) * P.follow;
       const dm = Math.sqrt(dvx * dvx + dvy * dvy);
@@ -123,16 +130,14 @@ export class Stream {
       let sp = Math.sqrt(vx * vx + vy * vy);
       let ang = sp > 1e-3 ? Math.atan2(vy, vx) : Math.atan2(this.dirY, this.dirX);
 
-      // Soft walls (the top keeps clear of the HUD).
-      const mg = P.edgeMargin * Math.min(w, h);
-      const top = mg + this.topInset;
-      const bot = mg + this.bottomInset;
+      // Soft walls at the arena edge.
+      const mg = P.edgeMargin * Math.min(x1 - x0, y1 - y0);
       const hx = this.hx, hy = this.hy;
       let wx = 0, wy = 0;
-      if (hx < mg) wx += (mg - hx) / mg;
-      else if (hx > w - mg) wx -= (hx - (w - mg)) / mg;
-      if (hy < top) wy += (top - hy) / top;
-      else if (hy > h - bot) wy -= (hy - (h - bot)) / bot;
+      if (hx < x0 + mg) wx += (x0 + mg - hx) / mg;
+      else if (hx > x1 - mg) wx -= (hx - (x1 - mg)) / mg;
+      if (hy < y0 + mg) wy += (y0 + mg - hy) / mg;
+      else if (hy > y1 - mg) wy -= (hy - (y1 - mg)) / mg;
 
       const near = wx !== 0 || wy !== 0;
       const cx = Math.cos(ang) + wx * P.wallSteer;
@@ -156,10 +161,10 @@ export class Stream {
 
     let hx = this.hx + vx * dt;
     let hy = this.hy + vy * dt;
-    if (hx < 1) { hx = 1; if (vx < 0) vx *= -0.25; }
-    else if (hx > w - 1) { hx = w - 1; if (vx > 0) vx *= -0.25; }
-    if (hy < 1) { hy = 1; if (vy < 0) vy *= -0.25; }
-    else if (hy > h - 1) { hy = h - 1; if (vy > 0) vy *= -0.25; }
+    if (hx < x0) { hx = x0; if (vx < 0) vx *= -0.25; }
+    else if (hx > x1) { hx = x1; if (vx > 0) vx *= -0.25; }
+    if (hy < y0) { hy = y0; if (vy < 0) vy *= -0.25; }
+    else if (hy > y1) { hy = y1; if (vy > 0) vy *= -0.25; }
     this.hx = hx; this.hy = hy;
     this.vx = vx; this.vy = vy;
 
@@ -341,7 +346,9 @@ export class Stream {
   }
 
   // Call with globalCompositeOperation = 'lighter'.
-  draw(ctx, t, sprites) {
+  // charge (0..1) is how close the player is to a pulse: the stream
+  // quietly brightens as energy is stored, so the body itself is a meter.
+  draw(ctx, t, sprites, charge) {
     this.build(t);
     const m = this.m;
     if (m < 2) return;
@@ -349,63 +356,36 @@ export class Stream {
     const L = this.len;
     const S = this.S;
     const soft = sprites.soft;
-    const e = this.energy;
+    const c = charge;
 
-    // 1. Volumetric glow: overlapping soft stamps, cyan cooling to violet.
-    const gBase = 0.04 + 0.016 * e;
+    // 1. A low, even glow — light, not neon.
+    const gBase = 0.018 + 0.022 * c;
     for (let i = 0; i < m; i += 3) {
-      const u = rs[i] / L;
-      const a = ra[i];
-      const D = rw[i] * P.glowSize + 12 * S;
+      const D = rw[i] * P.glowSize + 8 * S;
       const hx = D / 2;
-      ctx.globalAlpha = gBase * a * (1 - u * 0.55);
+      ctx.globalAlpha = gBase * ra[i] * (1 - (rs[i] / L) * 0.5);
       ctx.drawImage(soft[COL.CYAN], rx[i] - hx, ry[i] - hx, D, D);
-      if (u > 0.3) {
-        ctx.globalAlpha = gBase * (u - 0.3) * 0.7 * (0.4 + a);
-        ctx.drawImage(soft[COL.VIOLET], rx[i] - hx, ry[i] - hx, D, D);
-      }
-    }
-    ctx.globalAlpha = 1;
-
-    // 2. Body: nested ribbons, saturated cyan → ice → white-hot core.
-    ctx.fillStyle = 'rgba(117,207,255,0.55)';
-    this.ribbonPath(ctx, 1.0, 0.45);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(169,223,255,0.4)';
-    this.ribbonPath(ctx, 0.6, 0.7);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(236,249,255,0.85)';
-    this.ribbonPath(ctx, 0.22, 1);
-    ctx.fill();
-
-    // 3. Specular glint along one flank — reads as a liquid surface.
-    const gl = Math.floor(m * 0.62);
-    if (gl > 3) {
-      ctx.beginPath();
-      for (let i = 0; i < gl; i++) {
-        const o = rw[i] * 0.62;
-        const x = rx[i] + this.rnx[i] * o;
-        const y = ry[i] + this.rny[i] * o;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-      ctx.lineWidth = 0.9;
-      ctx.lineJoin = 'round';
-      ctx.stroke();
     }
 
-    // 4. Head: a breathing bead of light.
-    const pulse = 1 + 0.07 * Math.sin(t * 5.1) + e * 0.12;
+    // 2. Body and a fine light core.
+    ctx.fillStyle = BODY;
+    ctx.globalAlpha = 0.5 + 0.2 * c;
+    this.ribbonPath(ctx, 1.0, 0.5);
+    ctx.fill();
+    ctx.fillStyle = CORE;
+    ctx.globalAlpha = 0.42 + 0.4 * c;
+    this.ribbonPath(ctx, 0.36, 1);
+    ctx.fill();
+
+    // 3. Head bead.
     const W = this.width;
-    let D = W * 11 * pulse;
-    ctx.globalAlpha = 0.42 + e * 0.15;
+    const pulse = 1 + 0.05 * Math.sin(t * 4.2);
+    let D = W * 7 * pulse;
+    ctx.globalAlpha = 0.22 + 0.22 * c;
     ctx.drawImage(soft[COL.CYAN], rx[0] - D / 2, ry[0] - D / 2, D, D);
-    D = W * 4.2 * pulse;
-    ctx.globalAlpha = 0.55;
-    ctx.drawImage(soft[COL.ICE], rx[0] - D / 2, ry[0] - D / 2, D, D);
-    D = W * 15;
-    ctx.globalAlpha = 0.85;
-    ctx.drawImage(sprites.white, rx[0] - D / 2, ry[0] - D / 2, D, D);
+    D = W * 9;
+    ctx.globalAlpha = 0.55 + 0.35 * c;
+    ctx.drawImage(sprites.dot[COL.ICE], rx[0] - D / 2, ry[0] - D / 2, D, D);
     ctx.globalAlpha = 1;
   }
 }

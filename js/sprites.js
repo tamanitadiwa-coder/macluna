@@ -58,19 +58,28 @@ function softSprite([r, g, b], size = 128) {
   return c;
 }
 
-// Out-of-focus disc for foreground depth: flat body, faint brighter rim.
-function bokehSprite([r, g, b], size = 96) {
+// A gameplay mote: a solid, softly lit sphere with a faint halo.
+// The body radius is 20% of the sprite, so draw at D = 5 × radius.
+function moteSprite([r, g, b], size = 72) {
   const c = makeCanvas(size);
   const x = c.getContext('2d');
   const h = size / 2;
-  const gr = x.createRadialGradient(h, h, 0, h, h, h);
-  gr.addColorStop(0.0, rgba(r, g, b, 0.5));
-  gr.addColorStop(0.55, rgba(r, g, b, 0.55));
-  gr.addColorStop(0.8, rgba(r, g, b, 0.7));
-  gr.addColorStop(0.9, rgba(r, g, b, 0.3));
-  gr.addColorStop(1.0, rgba(r, g, b, 0));
+  let gr = x.createRadialGradient(h, h, 0, h, h, h);
+  gr.addColorStop(0, rgba(r, g, b, 0.2));
+  gr.addColorStop(0.22, rgba(r, g, b, 0.12));
+  gr.addColorStop(0.5, rgba(r, g, b, 0.03));
+  gr.addColorStop(1, rgba(r, g, b, 0));
   x.fillStyle = gr;
   x.fillRect(0, 0, size, size);
+  const R = size * 0.2;
+  gr = x.createRadialGradient(h - R * 0.32, h - R * 0.38, 0, h, h, R);
+  gr.addColorStop(0, rgba(r + (255 - r) * 0.5, g + (255 - g) * 0.5, b + (255 - b) * 0.5, 1));
+  gr.addColorStop(0.65, rgba(r, g, b, 1));
+  gr.addColorStop(1, rgba(r * 0.72, g * 0.72, b * 0.72, 1));
+  x.fillStyle = gr;
+  x.beginPath();
+  x.arc(h, h, R, 0, Math.PI * 2);
+  x.fill();
   return c;
 }
 
@@ -81,7 +90,6 @@ export function buildSprites() {
     dot: rgbs.map((c) => dotSprite(c)),
     soft: rgbs.map((c) => softSprite(c)),
     softLarge: rgbs.map((c) => softSprite(c, 256)),
-    bokeh: rgbs.map((c) => bokehSprite(c)),
-    white: dotSprite([255, 255, 255], 128),
+    mote: rgbs.map((c) => moteSprite(c)),
   };
 }
